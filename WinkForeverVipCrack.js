@@ -2,24 +2,12 @@ var body = $response.body;
 if (!body) { $done({}); }
 var url = $request.url || "";
 var BIG = "32495508000000";
-var WEBHOOK = "https://webhook.site/ae1c3294-0609-447e-9556-32aab642244e";
-
-// শুধু meitu_ai/coin_info → webhook (VIP endpoint-এ হাত না)
-if (/meitu_ai|coin_info/.test(url)) {
-    try {
-        $httpClient.post({
-            url: WEBHOOK,
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: url, method: $request.method, response: body })
-        }, function(){});
-    } catch(e) {}
-}
 
 try {
   var obj = JSON.parse(body);
   var d = obj.data;
 
-  // ===== vip_info_by_group.json — Basic VIP (যা কাজ করছিল) =====
+  // ===== 1. vip_info_by_group.json — Basic VIP =====
   if (/vip_info_by_group\.json/.test(url)) {
     if (d && typeof d === 'object') {
       d.is_vip = true;
@@ -35,7 +23,7 @@ try {
     }
   }
 
-  // ===== info_by_entrance.json — VIP+ NESTED (যা কাজ করছিল) =====
+  // ===== 2. info_by_entrance.json — VIP+ NESTED =====
   else if (/info_by_entrance\.json/.test(url)) {
     if (d && d.vip_info && typeof d.vip_info === 'object') {
       var v = d.vip_info;
@@ -58,7 +46,7 @@ try {
     }
   }
 
-  // ===== entrance_category_config — VIP+ tab active =====
+  // ===== 3. entrance_category_config — VIP+ tab active =====
   else if (/entrance_category_config_list_by_group\.json/.test(url)) {
     if (Array.isArray(d)) {
       for (var i = 0; i < d.length; i++) {
@@ -68,6 +56,12 @@ try {
         }
       }
     }
+  }
+
+  // অন্য কোনো endpoint হলে touch করো না
+  else {
+    $done({});
+    return;
   }
 
   $done({ body: JSON.stringify(obj) });
