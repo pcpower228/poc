@@ -7,7 +7,7 @@ try {
   var obj = JSON.parse(body);
   var d = obj.data;
 
-  // ===== 1. vip_info_by_group.json — Basic VIP =====
+  // 1. vip_info_by_group.json
   if (/vip_info_by_group\.json/.test(url)) {
     if (d && typeof d === 'object') {
       d.is_vip = true;
@@ -22,8 +22,7 @@ try {
       d.vip_level = 2;
     }
   }
-
-  // ===== 2. info_by_entrance.json — VIP+ NESTED =====
+  // 2. info_by_entrance.json
   else if (/info_by_entrance\.json/.test(url)) {
     if (d && d.vip_info && typeof d.vip_info === 'object') {
       var v = d.vip_info;
@@ -45,8 +44,7 @@ try {
       d.question_mark_flag = 0;
     }
   }
-
-  // ===== 3. entrance_category_config — VIP+ tab active =====
+  // 3. entrance_category_config_list_by_group.json
   else if (/entrance_category_config_list_by_group\.json/.test(url)) {
     if (Array.isArray(d)) {
       for (var i = 0; i < d.length; i++) {
@@ -57,8 +55,7 @@ try {
       }
     }
   }
-
-  // অন্য কোনো endpoint হলে touch করো না
+  // অন্য কিছু হলে touch করো না
   else {
     $done({});
     return;
