@@ -55,11 +55,6 @@ try {
       }
     }
   }
-  // অন্য কিছু হলে touch করো না
-  else {
-    $done({});
-    return;
-  }
 
   $done({ body: JSON.stringify(obj) });
 } catch (e) {
