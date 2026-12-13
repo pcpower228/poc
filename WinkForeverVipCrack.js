@@ -1,7 +1,17 @@
 var body = $response.body;
 if (!body) { $done({}); }
 var url = $request.url || "";
+var method = $request.method || "GET";
 var BIG = "32495508000000";
+
+// ===== DIAGNOSTIC LOGGING =====
+// Log all POST requests and vesdk/task/job/process/render endpoints
+if (method === "POST" || /vesdk|task|job|process|render|upload/.test(url)) {
+    console.log("=== REQ " + method + " " + url);
+    if (body) {
+        console.log("=== RESP " + body);
+    }
+}
 
 try {
   var obj = JSON.parse(body);
@@ -43,7 +53,6 @@ try {
       d.is_svip = true;
       d.vip_level = 2;
       d.question_mark_flag = 0;
-      // SVIP rights inject
       if (Array.isArray(d.rights_info) && d.rights_info.length === 0) {
         d.rights_info = [
           { right_code: "svip_super_resolution", right_name: "Super Resolution", is_available: true, vip_type: 2 },
@@ -64,6 +73,53 @@ try {
         }
       }
     }
+  }
+
+  // ===== 4. interact.json — VIP flags + credit =====
+  else if (/interact\.json/.test(url)) {
+    if (d && typeof d === 'object') {
+      d.is_vip = true;
+      d.is_svip = true;
+      d.vip_level = 2;
+      d.home_bottom_subscribe = false;
+      d.member_day = true;
+      d.friends_pay = true;
+      d.credit = 99999;
+      d.jelly = 99999;
+      d.meidou = 99999;
+      d.balance = 99999;
+      d.coin = 99999;
+      d.point = 99999;
+    }
+  }
+
+  // ===== 5. get_tips_config.json — tips gate =====
+  else if (/get_tips_config\.json/.test(url)) {
+    if (d && typeof d === 'object') {
+      d.credit = 99999;
+      d.is_vip = true;
+      d.is_svip = true;
+      d.vip_level = 2;
+    }
+  }
+
+  // ===== 6. vip_popup_product_brief.json — upgrade popup off =====
+  else if (/vip_popup_product_brief\.json/.test(url)) {
+    obj.data = { modules: [], products: [], show_popup: false };
+  }
+
+  // ===== 7. products_group / products_by_biz_code — all free =====
+  else if (/products_group\.json|products_by_biz_code\.json/.test(url)) {
+    var markFree = function(o) {
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) markFree(o[i]); return; }
+      if (o.need_vip !== undefined) o.need_vip = false;
+      if (o.is_paid !== undefined) o.is_paid = false;
+      if (o.price !== undefined) o.price = "0";
+      if (o.product_buy_flag !== undefined) o.product_buy_flag = 1;
+      for (var k in o) { if (o.hasOwnProperty(k)) markFree(o[k]); }
+    };
+    markFree(obj);
   }
 
   $done({ body: JSON.stringify(obj) });
