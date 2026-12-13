@@ -2,6 +2,7 @@ var body = $response.body;
 if (!body) { $done({}); }
 try {
     var obj = JSON.parse(body);
+    var url = $request.url || "";
 
     // VIP + VIP+/SVIP — সব tier key একসাথে
     var VIP = {
@@ -19,19 +20,41 @@ try {
         membership: { id: "5", display_name: "Wink超级会员", level: 2, level_name: "超级会员" }
     };
 
-    var VIP_KEYS = /vip|member|sub|account|contract|trial|level|plus|super|group|svip|derive/i;
+    var VIP_KEYS = /vip|member|sub|account|contract|trial|level|plus|super|group|svip|derive|appoint/i;
 
     function merge(o) {
         if (!o || typeof o !== 'object') return;
-        // array হলে প্রতিটা element recurse (memberships array handle করতে)
         if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) merge(o[i]); return; }
-        // object হলে: tier-সম্পর্কিত key থাকলে override + ভেতরে recurse
         var isTier = false, k;
         for (k in o) { if (VIP_KEYS.test(k)) { isTier = true; break; } }
         if (isTier) { for (k in VIP) { if (VIP.hasOwnProperty(k)) o[k] = VIP[k]; } }
         for (k in o) { if (o.hasOwnProperty(k)) merge(o[k]); }
     }
 
+    // products_group.json এ SVIP products mark করো
+    if (/products_group\.json/.test(url)) {
+        // "is_free" বা "need_vip" flag থাকলে override
+        var markFree = function(o) {
+            if (!o || typeof o !== 'object') return;
+            if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) markFree(o[i]); return; }
+            if (o.need_vip !== undefined) o.need_vip = false;
+            if (o.is_paid !== undefined) o.is_paid = false;
+            if (o.price !== undefined) o.price = "0";
+            for (var k in o) { if (o.hasOwnProperty(k)) markFree(o[k]); }
+        };
+        markFree(obj);
+    }
+
+    // marketing module এ SVIP promotion hide করো
+    if (/get_marketing_module\.json/.test(url)) {
+        if (obj.data && Array.isArray(obj.data.modules)) {
+            obj.data.modules = obj.data.modules.filter(function(m) {
+                return !(m.appoint_vip_type == 2 || (m.vip_type && m.vip_type == 2));
+            });
+        }
+    }
+
+    // বাকি সব endpoint এ recursive merge
     merge(obj.data && typeof obj.data === 'object' ? obj.data : obj);
     $done({ body: JSON.stringify(obj) });
 } catch (e) { $done({}); }
