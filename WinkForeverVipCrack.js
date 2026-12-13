@@ -7,7 +7,7 @@ try {
   var obj = JSON.parse(body);
   var d = obj.data;
 
-  // 1. vip_info_by_group.json
+  // ===== 1. vip_info_by_group.json — FLAT (VIP badge + 1970 fix) =====
   if (/vip_info_by_group\.json/.test(url)) {
     if (d && typeof d === 'object') {
       d.is_vip = true;
@@ -17,39 +17,31 @@ try {
       d.show_renew_flag_abroad = false;
       d.in_trial_period = false;
       d.in_grace_period = false;
-      d.current_order_invalid_time = BIG;
-      d.is_svip = true;
-      d.vip_level = 2;
+      d.current_order_invalid_time = BIG;  // ← 1970 fix
     }
   }
-  // 2. info_by_entrance.json
+
+  // ===== 2. info_by_entrance.json — NESTED vip_info (এটাই VIP+ চাবি 🔑) =====
   else if (/info_by_entrance\.json/.test(url)) {
     if (d && d.vip_info && typeof d.vip_info === 'object') {
-      var v = d.vip_info;
-      v.is_vip = true;
-      v.use_vip = true;
-      v.have_valid_contract = true;
-      v.show_renew_flag = false;
-      v.show_renew_flag_abroad = false;
-      v.in_trial_period = false;
-      v.in_grace_period = false;
-      v.current_order_invalid_time = BIG;
-      v.is_svip = true;
-      v.vip_level = 2;
+      d.vip_info.is_vip = true;
+      d.vip_info.use_vip = true;
+      d.vip_info.have_valid_contract = true;
+      d.vip_info.show_renew_flag = false;
+      d.vip_info.show_renew_flag_abroad = false;  // ← "Renew Now" গায়েব
+      d.vip_info.in_trial_period = false;
+      d.vip_info.in_grace_period = false;
+      d.vip_info.current_order_invalid_time = BIG; // ← 1970 fix
     }
-    if (d) {
-      d.is_vip = true;
-      d.is_svip = true;
-      d.vip_level = 2;
-      d.question_mark_flag = 0;
-    }
+    if (d) d.question_mark_flag = 0;
   }
-  // 3. entrance_category_config_list_by_group.json
+
+  // ===== 3. entrance_category_config — "Upgrade Offer" pill গায়েব =====
   else if (/entrance_category_config_list_by_group\.json/.test(url)) {
     if (Array.isArray(d)) {
       for (var i = 0; i < d.length; i++) {
-        if (d[i].category_name && /VIP\+/i.test(d[i].category_name)) {
-          d[i].prompt_text = null;
+        if (d[i].entrance_biz_code && /svip/i.test(d[i].entrance_biz_code)) {
+          d[i].prompt_text = null;       // ← "Upgrade Offer" badge গায়েব
           d[i].default_select = 1;
         }
       }
