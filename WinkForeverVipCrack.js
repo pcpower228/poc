@@ -7,7 +7,7 @@ try {
   var obj = JSON.parse(body);
   var d = obj.data;
 
-  // ===== 1. vip_info_by_group.json — VIP status =====
+  // ===== 1. vip_info_by_group.json — Basic VIP =====
   if (/vip_info_by_group\.json/.test(url)) {
     if (d && typeof d === 'object') {
       d.is_vip = true;
@@ -23,25 +23,34 @@ try {
     }
   }
 
-  // ===== 2. info_by_entrance.json — VIP+ status (NESTED) =====
+  // ===== 2. info_by_entrance.json — VIP+ (NESTED vip_info) =====
   else if (/info_by_entrance\.json/.test(url)) {
     if (d && d.vip_info && typeof d.vip_info === 'object') {
-      d.vip_info.is_vip = true;
-      d.vip_info.use_vip = true;
-      d.vip_info.have_valid_contract = true;
-      d.vip_info.show_renew_flag = false;
-      d.vip_info.show_renew_flag_abroad = false;
-      d.vip_info.in_trial_period = false;
-      d.vip_info.in_grace_period = false;
-      d.vip_info.current_order_invalid_time = BIG;
-      d.vip_info.is_svip = true;
-      d.vip_info.vip_level = 2;
+      var v = d.vip_info;
+      v.is_vip = true;
+      v.use_vip = true;
+      v.have_valid_contract = true;
+      v.show_renew_flag = false;
+      v.show_renew_flag_abroad = false;
+      v.in_trial_period = false;
+      v.in_grace_period = false;
+      v.current_order_invalid_time = BIG;
+      v.is_svip = true;
+      v.vip_level = 2;
     }
     if (d) {
       d.is_vip = true;
       d.is_svip = true;
       d.vip_level = 2;
       d.question_mark_flag = 0;
+      // SVIP rights inject
+      if (Array.isArray(d.rights_info) && d.rights_info.length === 0) {
+        d.rights_info = [
+          { right_code: "svip_super_resolution", right_name: "Super Resolution", is_available: true, vip_type: 2 },
+          { right_code: "svip_4k", right_name: "4K UHD", is_available: true, vip_type: 2 },
+          { right_code: "svip_2k", right_name: "2K Ultra HD", is_available: true, vip_type: 2 }
+        ];
+      }
     }
   }
 
@@ -49,25 +58,15 @@ try {
   else if (/entrance_category_config_list_by_group\.json/.test(url)) {
     if (Array.isArray(d)) {
       for (var i = 0; i < d.length; i++) {
-        if (d[i].entrance_biz_code && /svip/i.test(d[i].entrance_biz_code)) {
-          d[i].prompt_text = null;
+        if (d[i].category_name && /VIP\+/i.test(d[i].category_name)) {
           d[i].default_select = 1;
+          d[i].prompt_text = null;
         }
       }
     }
   }
 
-  // ===== 4. interact.json — VIP flags =====
-  else if (/interact\.json/.test(url)) {
-    if (d && typeof d === 'object') {
-      d.is_vip = true;
-      d.is_svip = true;
-      d.vip_level = 2;
-      d.home_bottom_subscribe = false;
-      d.member_day = true;
-      d.friends_pay = true;
-    }
-  }
-
   $done({ body: JSON.stringify(obj) });
-} catch (e) { $done({}); }
+} catch (e) {
+  $done({});
+}
