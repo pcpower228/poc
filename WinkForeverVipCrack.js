@@ -2,41 +2,36 @@ var body = $response.body;
 if (!body) { $done({}); }
 try {
     var obj = JSON.parse(body);
-    var target = (obj.data && typeof obj.data === 'object') ? obj.data : obj;
 
-    // সাধারণ VIP + VIP+/SVIP — সব key একসাথে, যাতে অ্যাপ যেটাই চেক করে পায়
+    // VIP + VIP+/SVIP — সব tier key একসাথে
     var VIP = {
-        // --- basic VIP ---
         is_vip: true, use_vip: true, account_type: 1,
-        // --- VIP+ / SVIP (higher tier) ---
-        is_svip: true, svip: true, vip_plus: true, is_vip_plus: true,
+        is_svip: true, svip: true, is_vip_plus: true, vip_plus: true,
+        is_super_vip: true, super_vip: true,
         vip_level: 2, member_level: 2, level: 2,
-        // --- meitu tier fields (derive_type 2 = 超级会员/SVIP) ---
         derive_type: 2, derive_type_name: "超级会员",
-        active_sub_type: 2, active_sub_type_name: "续期",
-        sub_type_name: "续期",
-        // --- validity / contract ---
+        active_sub_type: 2, active_sub_type_name: "续期", sub_type_name: "续期",
         in_trial_period: false, have_valid_contract: true, limit_type: 0,
         current_order_invalid_time: "32495508000000",
         trial_period_invalid_time: "",
         active_order_id: "7069961436340181123",
         active_sub_order_id: "7069961436604422668",
-        // --- membership object (SVIP) ---
-        membership: {
-            id: "5", display_name: "Wink超级会员",
-            level: 2, level_name: "超级会员"
-        }
+        membership: { id: "5", display_name: "Wink超级会员", level: 2, level_name: "超级会员" }
     };
 
-    var keys = Object.keys(target);
-    var looksVip = keys.some(function(k){
-        return /vip|member|sub|account|contract|trial|level/i.test(k);
-    });
+    var VIP_KEYS = /vip|member|sub|account|contract|trial|level|plus|super|group|svip|derive/i;
 
-    if (looksVip) {
-        Object.assign(target, VIP);
-        $done({ body: JSON.stringify(obj) });
-    } else {
-        $done({});
+    function merge(o) {
+        if (!o || typeof o !== 'object') return;
+        // array হলে প্রতিটা element recurse (memberships array handle করতে)
+        if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) merge(o[i]); return; }
+        // object হলে: tier-সম্পর্কিত key থাকলে override + ভেতরে recurse
+        var isTier = false, k;
+        for (k in o) { if (VIP_KEYS.test(k)) { isTier = true; break; } }
+        if (isTier) { for (k in VIP) { if (VIP.hasOwnProperty(k)) o[k] = VIP[k]; } }
+        for (k in o) { if (o.hasOwnProperty(k)) merge(o[k]); }
     }
+
+    merge(obj.data && typeof obj.data === 'object' ? obj.data : obj);
+    $done({ body: JSON.stringify(obj) });
 } catch (e) { $done({}); }
